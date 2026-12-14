@@ -30,6 +30,13 @@ jobs:
         with:
           python-version: "3.11"
 
+      # Gradle 8.14 + AGP 要求 Java 17；runner 默认 JAVA_HOME 是 Java 11，必须显式切到 17
+      - name: 使用 Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
       - name: 安装 buildozer
         run: |
           python -m pip install --upgrade pip
@@ -71,6 +78,17 @@ jobs:
           # 让 p4a 的模块解析器与宿主 pip 都遵守约束：charset-normalizer 3.5.x 开始发 Android 轮子，
           # p4a 会把它当纯 Python 交给宿主 pip，宿主 pip 不认 android 平台标签导致安装失败。
           PIP_CONSTRAINT: ${{ github.workspace }}/constraints.txt
+
+      # 这一步失败时也把已编译的 .buildozer 存起来，下一轮可直接复用，不用重新编译 20 分钟
+      - name: 失败时也保存编译缓存
+        if: failure()
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.buildozer
+            .buildozer
+          key: buildozer-${{ runner.os }}-failed-${{ github.run_id }}
 
       - name: 上传 APK
         uses: actions/upload-artifact@v4
