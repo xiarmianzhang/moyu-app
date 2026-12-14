@@ -68,6 +68,9 @@ jobs:
         run: buildozer -v android debug
         env:
           ACCEPT_SDK_LICENSE: "1"
+          # 让 p4a 的模块解析器与宿主 pip 都遵守约束：charset-normalizer 3.5.x 开始发 Android 轮子，
+          # p4a 会把它当纯 Python 交给宿主 pip，宿主 pip 不认 android 平台标签导致安装失败。
+          PIP_CONSTRAINT: ${{ github.workspace }}/constraints.txt
 
       - name: 上传 APK
         uses: actions/upload-artifact@v4
