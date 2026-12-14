@@ -13,9 +13,9 @@ source.exclude_patterns = *.pyc,*.log,*.md.bak
 
 version = 1.0.0
 
-# 依赖：只保留必需项。requests 在 p4a 上会拉 charset_normalizer 的 Android 轮子导致装不上，
-# 而 api.py 自带 urllib 回退，所以安卓端不装 requests，只带 certifi 提供 CA 证书。
-requirements = python3,kivy==2.3.1,certifi
+# 依赖：Kivy 2.3 自身会带 requests/certifi 等纯 Python 包；这里显式锁 charset-normalizer 3.4.4，
+# 因为 3.5.x 开始发布 Android 轮子，p4a 的自动解析器会把它当纯 Python 交给宿主 pip，导致安装失败。
+requirements = python3,kivy==2.3.1,certifi,charset-normalizer==3.4.4
 
 # 竖屏；长文阅读更顺手
 orientation = portrait
