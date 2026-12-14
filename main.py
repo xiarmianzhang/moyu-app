@@ -24,6 +24,21 @@ from app.theme import get_theme, rgba
 from app.ui.root import Root
 
 
+def _setup_ssl_certs():
+    """安卓上系统 CA 目录不可用，用 certifi 的证书链；桌面没有 certifi 时也不影响。"""
+    try:
+        import certifi
+
+        bundle = certifi.where()
+        if os.path.isfile(bundle):
+            os.environ.setdefault("SSL_CERT_FILE", bundle)
+    except Exception:
+        pass
+
+
+_setup_ssl_certs()
+
+
 class MoyuApp(App):
     title = APP_NAME
 
