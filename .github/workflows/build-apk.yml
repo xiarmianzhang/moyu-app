@@ -1,0 +1,77 @@
+name: 打包安卓 APK
+
+# 把 moyu 目录作为仓库根目录推送到 GitHub 后：
+#   Actions -> 打包安卓 APK -> Run workflow
+# 跑完在页面底部下载 moyu-apk 这个 artifact，装到手机上即可。
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 安装系统依赖
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            git zip unzip openjdk-17-jdk-headless python3-pip \
+            autoconf libtool pkg-config zlib1g-dev libncurses-dev \
+            libtinfo6 cmake libffi-dev libssl-dev
+          # 个别发行版才有 libtinfo5，没有也不影响
+          sudo apt-get install -y libtinfo5 || true
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: 安装 buildozer
+        run: |
+          python -m pip install --upgrade pip
+          pip install buildozer "cython<3" virtualenv
+
+      # buildozer 会去装「最新」build-tools，而仓库里最新是 38.0.0rc1 预览版（sdkmanager 默认渠道装不了），
+      # 这版 buildozer 也不认 android.build_tools_version，所以这里把它改成只挑稳定版。
+      - name: 让 buildozer 只选稳定版 build-tools
+        run: |
+          python - <<'PY'
+          import pathlib, subprocess, sys
+          out = subprocess.check_output([sys.executable, "-m", "pip", "show", "-f", "buildozer"], text=True)
+          loc = next(l.split(": ", 1)[1] for l in out.splitlines() if l.startswith("Location:"))
+          path = pathlib.Path(loc) / "buildozer" / "targets" / "android.py"
+          src = path.read_text()
+          old = "latest_v_build_tools = sorted(available_v_build_tools)[-1]"
+          new = "latest_v_build_tools = sorted(v for v in available_v_build_tools if 'rc' not in str(v))[-1]"
+          if old in src:
+              path.write_text(src.replace(old, new))
+              print("patched buildozer build-tools selection")
+          else:
+              print("WARN: buildozer source changed, skip patch")
+          PY
+
+      - name: 缓存编译产物（第二次打包会快很多）
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.buildozer
+            .buildozer
+          key: buildozer-${{ runner.os }}-${{ hashFiles('buildozer.spec') }}
+          restore-keys: |
+            buildozer-${{ runner.os }}-
+
+      - name: 编译 debug APK
+        run: buildozer -v android debug
+        env:
+          ACCEPT_SDK_LICENSE: "1"
+
+      - name: 上传 APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: moyu-apk
+          path: bin/*.apk
+          if-no-files-found: error
