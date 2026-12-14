@@ -13,8 +13,9 @@ source.exclude_patterns = *.pyc,*.log,*.md.bak
 
 version = 1.0.0
 
-# 依赖：只保留必需项，Kivy 本体 + requests（带 certifi 证书链）
-requirements = python3,kivy==2.3.1,requests,certifi
+# 依赖：只保留必需项。requests 在 p4a 上会拉 charset_normalizer 的 Android 轮子导致装不上，
+# 而 api.py 自带 urllib 回退，所以安卓端不装 requests，只带 certifi 提供 CA 证书。
+requirements = python3,kivy==2.3.1,certifi
 
 # 竖屏；长文阅读更顺手
 orientation = portrait
