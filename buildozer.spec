@@ -36,8 +36,9 @@ android.build_tools_version = 34.0.0
 android.archs = arm64-v8a
 android.allow_backup = True
 android.accept_sdk_license = True
-android.debug_artifact = moyu-debug
-android.release_artifact = moyu-release
+# 产物格式（不是文件名）：apk / aab / aar
+android.debug_artifact = apk
+android.release_artifact = apk
 
 [buildozer]
 
